@@ -1,0 +1,41 @@
+function diffusion
+%heat equation is solved with lin. system of equations
+T = 0.02;
+s = 1.4;
+J = 40; K = 100; L = (J-1)^2;
+Delta_x = s/J; Delta_t = 1/K;   %mesh-size, timestep-size
+lambda = Delta_t/Delta_x^2;     %
+end_time = floor(T/Delta_t);
+R0 = 0.2;                       %radius of the circle
+U = zeros(K+1,L);               
+e = ones(J-1,1); E = ones(L,1);
+X = spdiags([-e,4*e,-e],[-1,0,1],J-1,J-1);  %matrix to the left and right point in 5-point-stencil
+A = sparse(L,L);                            %matrix for whole 5-point-stencil, it is a matrix which contains matrices
+F = zeros(1,L);                             %right hand side
+for j=1:J-2
+    F((J-1)*j) = 0;                        %points on boundary of the grid, but not corner
+    F((J-1)*j+1) = 0;
+end
+F(1) = 0; F(J-1) = 0; F((J-2)*(J-1)+1) = 0; F(L) = 0;   %points on each corner of the grid
+for j = 1:(J-1):L
+    A(j:j+J-2,j:j+J-2) = X;                 %puts X on the diagonal of A
+end
+A = A+spdiags([-E,-E],[-J+1,J-1],L,L);      %left and right we get -E because of upper and downer points of 5-point-stencil
+B = speye(L)+lambda*A;
+C = speye(L);
+%initial condition
+for j = 1:J-1
+    for m =1:J-1
+        U(1,j+(m-1)*(J-1)) = u_0([j,m]*Delta_x);
+    end
+end
+for k = 0:end_time
+    show(U(k+1,:),J,Delta_x); drawnow;
+    U(k+2,:) = B\(C*U(k+1,:)'+lambda*F');       %solve the implicit scheme
+end
+function val = u_0(x)
+    u = 2;
+val = u;
+function show(U,J,Delta_x)
+U_mat = zeros(J+1,J+1); U_mat(2:J,2:J) = reshape(U,J-1,J-1)';
+mesh(Delta_x*2*(0:J)-1.4,Delta_x*2*(0:J)-1.4,U_mat); %axis([0,1,0,1,0,1,0,1]); 
